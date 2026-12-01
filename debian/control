@@ -1,0 +1,16 @@
+Source: lingmo-image-writer
+Section: utils
+Priority: optional
+Maintainer: Lingmo OS Team <team@lingmo.org>
+Build-Depends: cmake (>= 3.22), debhelper-compat (= 13), gettext, lingmo-sdk-dev (>= 5.3.0), lingmo-framework (>= 5.0.4)
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/LingmoOS/lingmo-image-writer
+Vcs-Git: https://github.com/LingmoOS/lingmo-image-writer.git
+Vcs-Browser: https://github.com/LingmoOS/lingmo-image-writer
+
+Package: lingmo-image-writer
+Architecture: any
+Depends: lingmo-sdk (>= 5.3.0), lingmo-framework (>= 5.0.4), coreutils, ${misc:Depends}, ${shlibs:Depends}
+Description: Lingmo OS native image writer
+ Write a disk image to a removable device with progress and confirmation.

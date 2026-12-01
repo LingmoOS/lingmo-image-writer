@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Image Writer
+Comment=Write an image to a removable device
+Comment[zh_CN]=将镜像写入可移动设备
+Exec=lingmo-image-writer %f
+Icon=media-flash
+Type=Application
+Categories=System;Utility;
+MimeType=application/x-cd-image;application/x-iso9660-image;
+StartupWMClass=org.lingmo.ImageWriter
