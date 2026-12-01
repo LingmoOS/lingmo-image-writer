@@ -24,7 +24,6 @@ int main(int argc, char** argv)
     std::filesystem::create_directories(outDir);
 
     Lingmo::ui::Application app(argc, argv, Lingmo::ui::Application::Platform::Headless);
-    Lingmo::ui::TestInput::setGlassAvailable(true);
     Lingmo::ui::Theme::setCurrent(Lingmo::ui::Theme::light());
 
     writer::WriterWindow window(image);

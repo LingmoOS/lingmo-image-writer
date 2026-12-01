@@ -84,8 +84,10 @@ protected:
             menu->setGeometry({right - 32, centered(height, 32), 32, 32});
             right -= 32 + 6;
         }
+        // Top-bottom layout: the title is centred in the header band.
         const Lingmo::ui::SizeF hint = title->sizeHint();
-        title->setGeometry({12, centered(height, hint.height), std::max(0.0, right - 12), hint.height});
+        const double x = centered(geometry().width, hint.width);
+        title->setGeometry({x, centered(height, hint.height), hint.width, hint.height});
     }
 
 private:
@@ -115,8 +117,15 @@ protected:
     void paint(Lingmo::ui::Painter& painter) override
     {
         const Lingmo::ui::RectF rect = localRect();
+        const Lingmo::ui::Theme& theme = Lingmo::ui::Theme::current();
+        // Top-bottom layout: the header band is the upper glass region. Where
+        // the compositor draws no glass it falls back to the themed surface,
+        // matching Calculator, so the header never reads as a blank strip.
+        const bool glass = window() && window()->backgroundGlassAvailable();
+        if (!glass)
+            painter.fillRect({0, 0, rect.width, kHeaderHeight}, theme.secondBackground);
         painter.fillRect({0, kHeaderHeight, rect.width, std::max(0.0, rect.height - kHeaderHeight)},
-                         Lingmo::ui::Theme::current().background);
+                         theme.background);
     }
 
 private:
