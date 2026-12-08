@@ -12,8 +12,10 @@
 #include "ui/about_dialog.h"
 #include "ui/application.h"
 #include "ui/button.h"
+#include "ui/check_box.h"
 #include "ui/color_provider.h"
 #include "ui/combo_box.h"
+#include "ui/dialog_window.h"
 #include "ui/file_chooser.h"
 #include "ui/header_button.h"
 #include "ui/label.h"
@@ -201,6 +203,10 @@ WriterWindow::WriterWindow(std::string image)
     m_writeButton->setEnabled(false);
     m_writeButton->onClicked = [this] { startWrite(); };
 
+    m_verify = m_content->addChild<Lingmo::ui::CheckBox>(tr("Verify the written data"));
+    m_verify->setName("verify-write");
+    m_verify->setChecked(true);
+
     m_progress = m_content->addChild<Lingmo::ui::ProgressBar>();
     m_progress->setName("write-progress");
     m_progress->setVisible(false);
@@ -284,13 +290,23 @@ void WriterWindow::startWrite()
     if (m_image.empty() || index < 0 || index >= int(m_devices.size()))
         return;
 
-    const Device& target = m_devices[size_t(index)];
+    const Device target = m_devices[size_t(index)];
+    if (!m_confirm)
+        m_confirm = std::make_unique<Lingmo::ui::ConfirmDialog>(m_window.get(), tr("Write image"));
+    m_confirm->setText(tr("This writes ") + m_image + tr(" to ") + target.device +
+                       tr(" and erases the whole device."));
+    m_confirm->setConfirmText(tr("Write"));
+    m_confirm->setDestructive(true);
+    const std::string image = m_image;
+    const std::string device = target.device;
+    m_confirm->onAccepted = [this, image, device] { beginWrite(image, device); };
+    m_confirm->show();
+}
 
-    // Confirmation: the target is named, and the write is destructive.
-    // (In a full build this asks through a dialog; here it is written to the
-    // status line so the flow is visible headless.)
+void WriterWindow::beginWrite(std::string image, std::string device)
+{
     m_status->setVisible(true);
-    m_status->setText(tr("Writing ") + m_image + tr(" to ") + target.device + tr(" — this erases the whole device."));
+    m_status->setText(tr("Writing ") + image + tr(" to ") + device + tr(" — this erases the whole device."));
     m_status->setColor(Lingmo::ui::ColorId::DestructiveAction);
 
     m_cancelled.store(false);
@@ -298,24 +314,59 @@ void WriterWindow::startWrite()
     m_progress->setValue(0);
     m_writeButton->setEnabled(false);
 
-    const std::string image = m_image;
-    const std::string device = target.device;
+    const bool verify = m_verify->isChecked();
     Lingmo::base::ThreadPool::global().run(
-        [this, image, device]() -> bool {
+        [this, image, device, verify]() -> int {
             std::string error;
-            const bool ok = writeImage(image, device, [this](double fraction) {
+            const bool written = writeImage(image, device, [this](double fraction) {
                 Lingmo::base::EventLoop::current()->post([this, fraction] {
                     m_progress->setValue(fraction);
                 });
             }, m_cancelled, &error);
-            return ok;
+            if (!written)
+                return error == "cancelled" ? 4 : 2;
+            if (!verify)
+                return 0;
+            Lingmo::base::EventLoop::current()->post([this] {
+                m_status->setText(tr("Verifying the written data…"));
+                m_status->setColor(Lingmo::ui::ColorId::Text);
+                m_progress->setValue(0);
+            });
+            const bool verified = verifyImage(image, device, [this](double fraction) {
+                Lingmo::base::EventLoop::current()->post([this, fraction] {
+                    m_progress->setValue(fraction);
+                });
+            }, m_cancelled, &error);
+            if (!verified)
+                return error == "cancelled" ? 4 : 3;
+            return 1;
         },
-        [this](bool ok) {
+        [this](int result) {
             m_progress->setVisible(false);
             m_writeButton->setEnabled(true);
             m_status->setVisible(true);
-            m_status->setText(ok ? tr("Image written successfully.") : tr("Write failed or was cancelled."));
-            m_status->setColor(ok ? Lingmo::ui::ColorId::Text : Lingmo::ui::ColorId::DestructiveAction);
+            switch (result) {
+            case 1:
+                m_status->setText(tr("Image written and verified."));
+                m_status->setColor(Lingmo::ui::ColorId::Text);
+                break;
+            case 2:
+                m_status->setText(tr("Write failed or was cancelled."));
+                m_status->setColor(Lingmo::ui::ColorId::DestructiveAction);
+                break;
+            case 3:
+                m_status->setText(tr("Verification failed: the device does not match the image."));
+                m_status->setColor(Lingmo::ui::ColorId::DestructiveAction);
+                break;
+            case 4:
+                m_status->setText(tr("Write cancelled."));
+                m_status->setColor(Lingmo::ui::ColorId::DestructiveAction);
+                break;
+            default:
+                m_status->setText(tr("Image written successfully."));
+                m_status->setColor(Lingmo::ui::ColorId::Text);
+                break;
+            }
         });
 }
 
@@ -356,6 +407,10 @@ void WriterWindow::layoutContent(const Lingmo::ui::RectF& area)
     const Lingmo::ui::SizeF writeHint = m_writeButton->sizeHint();
     m_writeButton->setGeometry({kSideMargin, y, writeHint.width, writeHint.height});
     y += writeHint.height + kRowSpacing;
+
+    const Lingmo::ui::SizeF verifyHint = m_verify->sizeHint();
+    m_verify->setGeometry({kSideMargin, y, width, verifyHint.height});
+    y += verifyHint.height + kRowSpacing;
 
     if (m_progress->isVisible()) {
         const Lingmo::ui::SizeF progressHint = m_progress->sizeHint();

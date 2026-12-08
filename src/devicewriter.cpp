@@ -6,6 +6,7 @@
 #include "lingmo/files/volume_manager.h"
 
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <sys/stat.h>
@@ -102,6 +103,60 @@ bool writeImage(const std::string& image, const std::string& device,
         if (error)
             *error = "dd reported an error";
         return false;
+    }
+    return true;
+}
+
+bool verifyImage(const std::string& image, const std::string& device,
+                 std::function<void(double)> onProgress, const std::atomic_bool& cancelled, std::string* error)
+{
+    const uint64_t size = imageSize(image);
+    if (size == 0) {
+        if (error)
+            *error = "cannot read the image";
+        return false;
+    }
+
+    std::ifstream source(image, std::ios::binary);
+    if (!source) {
+        if (error)
+            *error = "cannot open the image";
+        return false;
+    }
+    std::ifstream target(device, std::ios::binary);
+    if (!target) {
+        if (error)
+            *error = "cannot open the device for reading";
+        return false;
+    }
+
+    std::vector<char> expected(kBlockSize);
+    std::vector<char> actual(kBlockSize);
+    uint64_t compared = 0;
+    while (compared < size) {
+        if (cancelled.load()) {
+            if (error)
+                *error = "cancelled";
+            return false;
+        }
+        const size_t want = size_t(std::min<uint64_t>(kBlockSize, size - compared));
+        source.read(expected.data(), std::streamsize(want));
+        target.read(actual.data(), std::streamsize(want));
+        const size_t fromImage = size_t(source.gcount());
+        const size_t fromDevice = size_t(target.gcount());
+        if (fromImage != want || fromDevice != want) {
+            if (error)
+                *error = "verification failed: the device is shorter than the image";
+            return false;
+        }
+        if (std::memcmp(expected.data(), actual.data(), want) != 0) {
+            if (error)
+                *error = "verification failed: the device does not match the image";
+            return false;
+        }
+        compared += want;
+        if (onProgress)
+            onProgress(double(compared) / double(size));
     }
     return true;
 }

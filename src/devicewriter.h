@@ -46,6 +46,13 @@ std::vector<Device> listDevices(Lingmo::Files::VolumeManager& volumes);
 bool writeImage(const std::string& image, const std::string& device,
                 std::function<void(double)> onProgress, const std::atomic_bool& cancelled, std::string* error);
 
+// Reads the device back and compares it with the image, up to the image's
+// length, reporting the fraction 0..1 through `onProgress`. `cancelled`, when
+// set, stops the comparison at the next block. Returns true when every byte
+// matches; false with a message when the device is shorter or differs.
+bool verifyImage(const std::string& image, const std::string& device,
+                 std::function<void(double)> onProgress, const std::atomic_bool& cancelled, std::string* error);
+
 // The size of the image file, or 0 when it cannot be read.
 uint64_t imageSize(const std::string& image);
 

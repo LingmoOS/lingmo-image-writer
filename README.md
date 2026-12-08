@@ -10,6 +10,8 @@ a cancellation path.
   disks a user must never select.
 - **Write with progress** — streams the image through `dd` in 4 MiB blocks,
   reporting the fraction written and letting the write be cancelled.
+- **Verify after write** — optionally reads the device back and compares it
+  with the image block by block, reporting a mismatch or a short device.
 - **Explicit confirmation** — writing erases the whole device; the target is
   named and the destructive nature stated before the write begins.
 - **Global menu** — `com.canonical.dbusmenu` with an in-window fallback.

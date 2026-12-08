@@ -1,3 +1,11 @@
+lingmo-image-writer (1.1.0) unstable; urgency=medium
+
+  * Optionally verify a written image: the device is read back and compared
+    with the image block by block, reporting progress and accepting a
+    cancellation. A short device or a differing block is named in the error.
+
+ -- Lingmo OS Team <team@lingmo.org>  Mon, 08 Dec 2026 18:30:00 +0800
+
 lingmo-image-writer (1.0.0) unstable; urgency=medium
 
   * Initial release: write a disk image to a removable device.

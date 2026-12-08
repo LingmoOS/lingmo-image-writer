@@ -25,9 +25,11 @@ class Button;
 class HeaderButton;
 class Menu;
 class ComboBox;
+class CheckBox;
 class ProgressBar;
 class WindowHeader;
 class AboutDialog;
+class ConfirmDialog;
 }
 
 namespace Lingmo::Files {
@@ -55,6 +57,7 @@ private:
     void chooseImage();
     void refreshDevices();
     void startWrite();
+    void beginWrite(std::string image, std::string device);
     void showMenu();
 
     std::string m_image;
@@ -74,11 +77,13 @@ private:
     Lingmo::ui::ComboBox* m_deviceBox = nullptr;
     Lingmo::ui::Button* m_refreshButton = nullptr;
     Lingmo::ui::Button* m_writeButton = nullptr;
+    Lingmo::ui::CheckBox* m_verify = nullptr;
     Lingmo::ui::ProgressBar* m_progress = nullptr;
     Lingmo::ui::Label* m_status = nullptr;
     std::atomic_bool m_cancelled{false};
     std::unique_ptr<Lingmo::ui::Menu> m_localMenu;
     std::unique_ptr<Lingmo::ui::AboutDialog> m_about;
+    std::unique_ptr<Lingmo::ui::ConfirmDialog> m_confirm;
     std::unique_ptr<class GlobalMenu> m_menu;
     Lingmo::base::Subscription m_menuSubscription;
 };

@@ -7,3 +7,8 @@ target_link_libraries(lingmo-image-writer-capture PRIVATE writer-ui Lingmo::SDK 
 
 add_test(NAME image-writer-preview
          COMMAND lingmo-image-writer-capture ${CMAKE_CURRENT_BINARY_DIR}/preview)
+
+add_executable(image-writer-device-test devicewriter_test.cpp)
+target_link_libraries(image-writer-device-test PRIVATE writer-core)
+
+add_test(NAME image-writer-device COMMAND image-writer-device-test)
